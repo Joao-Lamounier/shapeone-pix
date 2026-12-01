@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ShapeONE · Pagar mensalidade com Pix</title>
+<style>
+  :root { --laranja: #FF6A00; --preto: #0E0E0E; --cinza: #1C1C1C; --texto: #F4F4F4; --suave: #A8A8A8; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--preto); color: var(--texto);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex; justify-content: center; padding: 24px 16px 40px;
+  }
+  main { width: 100%; max-width: 420px; }
+  .marca { font-size: 30px; font-weight: 800; letter-spacing: -0.5px; margin: 8px 0 28px; text-align: center; }
+  .marca span { color: var(--laranja); }
+  .cartao { background: var(--cinza); border-radius: 18px; padding: 24px 20px; border-top: 4px solid var(--laranja); }
+  .rotulo { color: var(--suave); font-size: 14px; margin: 0; }
+  .valor { font-size: 40px; font-weight: 800; margin: 4px 0 20px; font-variant-numeric: tabular-nums; }
+  button {
+    width: 100%; border: 0; border-radius: 12px; padding: 18px; cursor: pointer;
+    background: var(--laranja); color: var(--preto); font-size: 18px; font-weight: 800;
+  }
+  button:active { transform: scale(0.98); }
+  button.ok { background: #fff; }
+  .dica { color: var(--suave); font-size: 14px; line-height: 1.45; margin: 12px 0 0; min-height: 40px; }
+  .dica strong { color: var(--texto); }
+  details { margin-top: 20px; border-top: 1px solid #2c2c2c; padding-top: 16px; }
+  summary { cursor: pointer; color: var(--laranja); font-weight: 600; }
+  .qr { background: #fff; border-radius: 12px; padding: 12px; width: fit-content; margin: 16px auto 0; }
+  .qr img { display: block; width: 220px; height: 220px; image-rendering: pixelated; }
+  textarea {
+    width: 100%; margin-top: 16px; background: var(--preto); color: var(--suave); border: 1px solid #2c2c2c;
+    border-radius: 10px; padding: 10px; font: 12px/1.4 ui-monospace, monospace; resize: none; word-break: break-all;
+  }
+  .recebedor { color: var(--suave); font-size: 13px; text-align: center; margin-top: 20px; line-height: 1.5; }
+  .erro { text-align: center; color: var(--suave); }
+</style>
+</head>
+<body>
+<main>
+  <div class="marca">Shape<span>ONE</span></div>
+
+  <div class="cartao" id="cartao" hidden>
+    <p class="rotulo">Mensalidade</p>
+    <p class="valor" id="valor"></p>
+    <button id="copiar" type="button">Copiar código Pix</button>
+    <p class="dica" id="dica">Depois, abra o app do seu banco em <strong>Pix → Pix Copia e Cola</strong> e cole o código.</p>
+
+    <details>
+      <summary>Pagar pelo QR code ou ver o código</summary>
+      <div class="qr" id="qr"></div>
+      <textarea id="codigo" rows="5" readonly aria-label="Código Pix copia e cola"></textarea>
+    </details>
+  </div>
+
+  <p class="erro" id="erro" hidden>Link inválido. Peça um novo link na recepção da academia.</p>
+
+  <p class="recebedor" id="recebedor" hidden></p>
+</main>
+
+<script src="qrcode.js"></script>
+<script src="pix.js"></script>
+<script>
+  // Link vem do botão do WhatsApp: ...?v=110.00
+  const valor = new URLSearchParams(location.search).get("v") || "";
+  if (!/^\d{1,6}\.\d{2}$/.test(valor) || Number(valor) <= 0) {
+    document.getElementById("erro").hidden = false;
+  } else {
+    const codigo = Pix.brCode(valor);
+    document.getElementById("valor").textContent =
+      Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    document.getElementById("codigo").value = codigo;
+    document.getElementById("recebedor").textContent = "Recebedor: " + Pix.NOME;
+    document.getElementById("recebedor").hidden = false;
+
+    const qr = qrcode(0, "M");
+    qr.addData(codigo);
+    qr.make();
+    document.getElementById("qr").innerHTML = qr.createImgTag(6, 2, "QR code Pix");
+
+    const botao = document.getElementById("copiar");
+    const dica = document.getElementById("dica");
+    botao.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(codigo);
+      } catch {
+        // Navegador sem clipboard API: seleciona o texto e copia do jeito antigo.
+        const campo = document.getElementById("codigo");
+        campo.closest("details").open = true;
+        campo.select();
+        document.execCommand("copy");
+      }
+      botao.textContent = "✓ Código copiado";
+      botao.classList.add("ok");
+      dica.innerHTML = "Agora abra o app do seu banco em <strong>Pix → Pix Copia e Cola</strong> e cole o código.";
+    });
+    document.getElementById("cartao").hidden = false;
+  }
+</script>
+</body>
+</html>
